@@ -1,0 +1,63 @@
+travel:
+  start: 2026-12-02
+  end: 2026-12-09
+  origins: [ICN, CJJ]
+  adults: 3
+  budget_krw: 3000000
+  max_weekdays: 3
+  allowed_nights: [2, 3]
+  priority:
+    - [2026-12-03, 2026-12-07]
+    - [2026-12-04, 2026-12-08]
+  excluded_countries: [TW]
+  excluded_subdivisions:
+    JP: [Okinawa, Okinawa Ken]
+  excluded_airports:
+    오사카: [OSA, KIX, ITM, UKB]
+    후쿠오카: [FUK, KIT, HSG]
+    오키나와: [OKA, AGJ, ISG, KTD, KJP, MMD, MMY, OGN, SHI, TRA, UEO, RNJ]
+    도쿄: [TYO, HND, NRT, IBR, OIM, HAC, MYE]
+
+schedule:
+  times: ["08:00", "20:00"]
+  # 마지막 점검 분입니다. 20:01 KST부터 새 유료 요청을 차단합니다.
+  cutoff_kst: "2026-12-08T20:00:00+09:00"
+  grace_minutes: 15
+
+serpapi:
+  monthly_limit: 30
+  cache_minutes: 180
+  outbound_limit: 3
+  booking_limit: 1
+  hotel_detail_limit: 2
+
+alerts:
+  first_limit: 3
+  price_drop_krw: 50000
+
+# 아래는 1인 1일 기준의 예산용 추정치입니다. 실제 조사 후 원하는 값으로 바꿀 수 있습니다.
+# 현지 일수는 도착일부터 출국일까지 양 끝을 포함합니다. 기타 필수비는 3인 전 일정 금액입니다.
+# 위탁수하물이 필요하면 checked_bag_required를 true로 설정합니다.
+costs:
+  checked_bag_required: false
+  destinations:
+    DAD:
+      name: 다낭
+      hotel_query: Da Nang, Vietnam
+      food_daily_per_adult_krw: [18000, 32000]
+      transport_daily_per_adult_krw: [6000, 12000]
+      other_required_group_krw: 0
+    CXR:
+      name: 나트랑
+      hotel_query: Nha Trang, Vietnam
+      food_daily_per_adult_krw: [18000, 32000]
+      transport_daily_per_adult_krw: [7000, 14000]
+      other_required_group_krw: 0
+    BKK:
+      name: 방콕
+      hotel_query: Bangkok, Thailand
+      food_daily_per_adult_krw: [22000, 38000]
+      transport_daily_per_adult_krw: [7000, 15000]
+      other_required_group_krw: 0
+  # 실제 Google Flights 등록은 track activate에서 사용자가 확인합니다.
+  suggested_destinations: [DAD, CXR, BKK]

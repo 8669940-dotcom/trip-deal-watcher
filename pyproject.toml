@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trip-deal-watcher"
+version = "0.1.0"
+description = "Google Flights 가격 알림을 바탕으로 여행의 3인 총비용을 확인합니다."
+requires-python = ">=3.11"
+dependencies = [
+    "airportsdata==20261103",
+    "PyYAML==6.0.4",
+    "tzdata==2026.6",
+]
+
+[project.optional-dependencies]
+gmail = ["google-auth-oauthlib==1.5.0"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
