@@ -75,7 +75,7 @@ VS Code에서는 이 폴더를 열고 **터미널 → 작업 실행**에서 **�
 ## 여행 조건과 비용 계산
 
 - 날짜, 출발·제외 공항, 우선 일정, 예산, 점검 시간과 월 호출 상한은 `config/trip.yaml`에서 관리합니다. 한국 출발과 한국 도착이 2026년 12월 2~9일에 들어오고, 양 끝을 포함한 평일이 3일 이하여야 합니다. 한국에 다음 날 도착하는 비행편은 그 도착일을 적용합니다. [여행 설정](config/trip.yaml)
-- 전체 예산은 성인 3인 합계 300만 원입니다. 기본 비용은 예산을 계산해 볼 수 있도록 넣은 예시입니다. 목적지별 식비·교통비는 1인 1일 범위의 상단을 현지 전체 일정에 적용합니다. `other_required_group_krw`에는 입장료 등 3인 전체 필수비를 넣습니다. 위탁수하물이 필요하면 `checked_bag_required: true`로 설정합니다. 판정에 필요한 금액이 비어 있거나 필수 추가금이 불명확하면 상세 결과에 표시됩니다.
+- 전체 예산은 성인 3인 합계 300만 원입니다. 목적지별 식비·시내 교통은 1인 1일 범위의 상단을 현지 전체 일정에 적용합니다. `airport_transfer_group_krw`의 공항 왕복과 `other_required_group_krw`의 기타 필수비는 일행 전 일정 기준으로 한 번 합산합니다. 공항 왕복 항목이 없는 초기 설정은 기존 교통비를 그대로 사용합니다. 위탁수하물이 필요하면 `checked_bag_required: true`로 설정합니다. [경비 조사 근거](docs/destination-cost-research.md)
 - 항공은 성인 3명 왕복·원화로 조회합니다. 귀국편 응답에 인원·통화·왕복 유형이 확인되면 해당 운임을 일행 전체 금액으로 한 번만 반영합니다. 당일 출국 후보는 출국편 응답에서 실제 출발 시각을 확인하고, 출발 전인 항공편에 대해서만 후속 요청을 보냅니다. [SerpApi Google Flights](https://serpapi.com/google-flights-api), [Google Flights 왕복 총액](https://support.google.com/travel/answer/2475306)
 - 날짜와 휴가 조건을 통과한 항공편에 대해 현지 도착일부터 귀국편 출발일까지의 숙소를 조회합니다. 성인 투숙 인원과 세금·수수료를 포함한 전 일정 금액이 같은 요금 항목에서 확인되어야 숙박비에 반영합니다. [SerpApi Google Hotels](https://serpapi.com/google-hotels-api), [SerpApi 숙소 상세 응답](https://serpapi.com/google-hotels-property-details)
 - 검색 링크에서 최종 좌석, 객실과 요금을 다시 확인하세요. 콘솔은 조회한 항공·숙박비와 추정한 식비·교통비, 3인 합계와 1인 평균을 표시합니다.
@@ -85,6 +85,17 @@ VS Code에서는 이 폴더를 열고 **터미널 → 작업 실행**에서 **�
 ```powershell
 .\.venv\Scripts\python.exe -m trip_deal_watcher usage
 ```
+
+## 저장한 목적지 경비 보기
+
+`costs`는 `config/trip.yaml`에 저장한 추정치를 키 없이 조회합니다. 공항 코드를 생략하면 조사한 도시와 초기 예시를 모두 표시합니다. 항공·숙박 견적은 같은 일정과 인원으로 확인한 뒤 더합니다.
+
+```powershell
+.\.venv\Scripts\python.exe -m trip_deal_watcher costs NGO --days 4
+.\.venv\Scripts\python.exe -m trip_deal_watcher costs --days 5
+```
+
+새 도시를 추가할 때는 공식 요금·메뉴와 인원·세금 단위를 확인해 YAML에 저장하고, 근거와 조사일을 문서에 적습니다. 날짜가 있는 개인 추천 보고서는 `results/`에서 확인합니다. [목적지별 경비 조사](docs/destination-cost-research.md)
 
 ## 선택 설정
 

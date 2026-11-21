@@ -53,6 +53,9 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("sample", help="키 없이 샘플 점검")
     commands.add_parser("schedule", help="Windows 등록용 점검 시간 JSON")
     commands.add_parser("usage", help="이번 KST 월의 로컬 SerpApi 호출 수")
+    costs = commands.add_parser("costs", help="저장한 목적지별 현지 비용 조회")
+    costs.add_argument("destination", nargs="?", metavar="목적공항")
+    costs.add_argument("--days", type=_positive, default=4, help="현지 도착·출국일을 포함한 일수")
     candidate = commands.add_parser("candidate", help="유료 조회 후보")
     actions = candidate.add_subparsers(dest="action", required=True)
     _candidate_args(actions.add_parser("add", help="유력 후보 등록 또는 다시 대기열에 추가"))
@@ -71,6 +74,38 @@ def _parser() -> argparse.ArgumentParser:
     check.add_argument("--limit", type=_positive, help="이번 실행에서 확인할 후보 수")
     check.add_argument("--scheduled", action="store_true", help="KST 정기 점검 시간만 실행")
     return parser
+
+
+def _show_costs(config: TripConfig, destination: str | None, days: int) -> int:
+    if destination is not None:
+        airport = destination.upper()
+        if airport not in config.destinations:
+            raise ValueError(
+                f"{airport}의 비용이 없습니다. config/trip.yaml에 조사 값을 추가하세요."
+            )
+        destinations = [(airport, config.destinations[airport])]
+    else:
+        destinations = sorted(config.destinations.items())
+    print(f"성인 {config.adults}명 · 현지 {days}일 · 저장된 식비·교통비 추정")
+    for airport, details in destinations:
+        food, transport = details.group_daily_costs(config.adults, days)
+        basis = f"조사일 {details.researched_on}" if details.researched_on else "초기 예시"
+        print(f"\n{details.name} ({airport}) · {basis}")
+        print(f"  식비 {food[0]:,}~{food[1]:,}원")
+        if details.airport_transfer is None:
+            print(f"  교통 {transport[0]:,}~{transport[1]:,}원")
+        else:
+            lower, upper = details.airport_transfer
+            print(f"  시내 교통 {transport[0]:,}~{transport[1]:,}원")
+            print(f"  공항 왕복 {lower:,}~{upper:,}원")
+        if details.other_required is None:
+            print("  기타 현지 필수비 추가 확인 필요")
+        else:
+            airport_upper = details.airport_transfer[1] if details.airport_transfer else 0
+            upper = food[1] + transport[1] + airport_upper + details.other_required
+            print(f"  기타 현지 필수비 {details.other_required:,}원")
+            print(f"  항공·숙박 외 현지 비용 상단 {upper:,}원")
+    return 0
 
 
 def _environment() -> dict[str, str]:
@@ -116,7 +151,8 @@ def _suggestions(config: TripConfig, include_short: bool):
             continue
         for delta in range(1, (config.end - start).days + 1):
             for origin in config.origins:
-                for destination in config.suggested_destinations:
+                destinations = config.suggested_routes.get(origin, config.suggested_destinations)
+                for destination in destinations:
                     candidate = Candidate(origin, destination, start, start + timedelta(days=delta))
                     if not _priority(config, candidate) and (
                         not include_short
@@ -319,6 +355,8 @@ def main(argv: list[str] | None = None) -> int:
         config = load_config(args.config)
         if args.command == "sample":
             return run_sample(config)
+        if args.command == "costs":
+            return _show_costs(config, args.destination, args.days)
         if args.command == "schedule":
             print(
                 json.dumps(

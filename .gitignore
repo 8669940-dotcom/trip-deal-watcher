@@ -43,5 +43,3 @@ __pycache__/
 *trip-result*.json
 *.pem
 *.pfx
-
-/AGENTS.md

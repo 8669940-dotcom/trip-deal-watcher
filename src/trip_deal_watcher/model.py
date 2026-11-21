@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from functools import cache
 from pathlib import Path
@@ -52,6 +52,15 @@ class Destination:
     food: tuple[int, int]
     transport: tuple[int, int]
     other_required: int | None
+    airport_transfer: tuple[int, int] | None = None
+    researched_on: date | None = None
+
+    def group_daily_costs(self, adults: int, days: int) -> tuple[tuple[int, int], tuple[int, int]]:
+        scale = adults * days
+        return (self.food[0] * scale, self.food[1] * scale), (
+            self.transport[0] * scale,
+            self.transport[1] * scale,
+        )
 
 
 @dataclass(frozen=True)
@@ -80,6 +89,7 @@ class TripConfig:
     checked_bag_required: bool
     destinations: dict[str, Destination]
     suggested_destinations: tuple[str, ...]
+    suggested_routes: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def excluded(self, iata: str) -> bool:
         if iata in self.excluded_airports:
@@ -171,6 +181,12 @@ def load_config(path: Path) -> TripConfig:
                 _integer(entry["other_required_group_krw"])
                 if entry.get("other_required_group_krw") is not None
                 else None,
+                airport_transfer=_range(entry["airport_transfer_group_krw"])
+                if entry.get("airport_transfer_group_krw") is not None
+                else None,
+                researched_on=date.fromisoformat(str(entry["researched_on"]))
+                if entry.get("researched_on") is not None
+                else None,
             )
             for iata, entry in costs["destinations"].items()
         }
@@ -209,6 +225,7 @@ def load_config(path: Path) -> TripConfig:
             required,
             destinations,
             tuple(costs["suggested_destinations"]),
+            {origin: tuple(routes) for origin, routes in costs.get("suggested_routes", {}).items()},
         )
         if config.start > config.end or not config.origins or not config.schedule_times:
             raise ValueError("여행 가능 기간, 출발 공항, 점검 시각을 확인하세요.")

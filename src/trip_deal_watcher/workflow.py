@@ -30,6 +30,7 @@ class Result:
     hotel: HotelQuote | None = None
     food: tuple[int, int] | None = None
     transport: tuple[int, int] | None = None
+    airport_transfer: tuple[int, int] | None = None
     other: int | None = None
     required_baggage: int | None = None
     total: int | None = None
@@ -87,12 +88,16 @@ class Result:
         elif self.flight is not None:
             lines.append("조회 숙박비 추가 확인 필요")
         if self.food is not None and self.transport is not None:
+            transport_label = "시내 교통비" if self.airport_transfer is not None else "교통비"
             lines.extend(
                 (
                     f"추정 식비 {_price(self.food[0])}~{_price(self.food[1])}",
-                    f"추정 교통비 {_price(self.transport[0])}~{_price(self.transport[1])}",
+                    f"추정 {transport_label} {_price(self.transport[0])}~{_price(self.transport[1])}",
                 )
             )
+        if self.airport_transfer is not None:
+            lower, upper = self.airport_transfer
+            lines.append(f"추정 공항 왕복 교통비 {_price(lower)}~{_price(upper)}")
         if self.flight is not None:
             lines.append(f"기타 현지 필수비 {_price(self.other)}")
         lines.append(
@@ -156,14 +161,15 @@ def evaluate(
     for flight in quotes:
         checkin, checkout = flight.outbound.arrival.date(), flight.returning.departure.date()
         days = (checkout - checkin).days + 1
-        food = tuple(price * days * config.adults for price in destination.food)
-        transport = tuple(price * days * config.adults for price in destination.transport)
+        food, transport = destination.group_daily_costs(config.adults, days)
+        airport_transfer = destination.airport_transfer
         required_baggage = flight.baggage_fee if config.checked_bag_required else 0
         details = {
             **common,
             "flight": flight,
             "food": food,
             "transport": transport,
+            "airport_transfer": airport_transfer,
             "other": destination.other_required,
             "required_baggage": required_baggage,
         }
@@ -202,6 +208,8 @@ def evaluate(
             )
             continue
         total = sum(required) + hotel.price + food[1] + transport[1]
+        if airport_transfer is not None:
+            total += airport_transfer[1]
         eligible = total <= config.budget
         label = "예산 이내" if eligible else "예산 초과"
         results.append(

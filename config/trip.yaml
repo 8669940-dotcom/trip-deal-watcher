@@ -35,29 +35,59 @@ alerts:
   first_limit: 3
   price_drop_krw: 50000
 
-# 아래는 1인 1일 기준의 예산용 추정치입니다. 실제 조사 후 원하는 값으로 바꿀 수 있습니다.
-# 현지 일수는 도착일부터 출국일까지 양 끝을 포함합니다. 기타 필수비는 3인 전 일정 금액입니다.
-# 위탁수하물이 필요하면 checked_bag_required를 true로 설정합니다.
+# 식비와 시내 교통은 1인 1일 기준입니다. 현지 도착일과 귀국편 출발일을 모두 셉니다.
+# 공항 왕복과 기타 필수비는 일행 전 일정 총액입니다. 근거와 유효 범위는 docs/destination-cost-research.md에 있습니다.
 costs:
   checked_bag_required: false
   destinations:
     DAD:
       name: 다낭
       hotel_query: Da Nang, Vietnam
-      food_daily_per_adult_krw: [18000, 32000]
-      transport_daily_per_adult_krw: [6000, 12000]
+      food_daily_per_adult_krw: [15000, 30000]
+      transport_daily_per_adult_krw: [1000, 4000]
+      airport_transfer_group_krw: [7000, 15000]
       other_required_group_krw: 0
+      researched_on: 2026-11-21
     CXR:
       name: 나트랑
       hotel_query: Nha Trang, Vietnam
-      food_daily_per_adult_krw: [18000, 32000]
-      transport_daily_per_adult_krw: [7000, 14000]
+      food_daily_per_adult_krw: [21000, 42000]
+      transport_daily_per_adult_krw: [2000, 5000]
+      airport_transfer_group_krw: [18000, 48000]
       other_required_group_krw: 0
+      researched_on: 2026-11-21
+    TAO:
+      name: 칭다오
+      hotel_query: Qingdao, China
+      food_daily_per_adult_krw: [17000, 32000]
+      transport_daily_per_adult_krw: [2500, 6000]
+      airport_transfer_group_krw: [9000, 95000]
+      other_required_group_krw: 0
+      researched_on: 2026-11-21
+    PVG:
+      name: 상하이
+      hotel_query: Shanghai, China
+      food_daily_per_adult_krw: [18000, 34000]
+      transport_daily_per_adult_krw: [3000, 7000]
+      airport_transfer_group_krw: [9000, 74000]
+      other_required_group_krw: 0
+      researched_on: 2026-11-21
+    NGO:
+      name: 나고야
+      hotel_query: Nagoya, Japan
+      food_daily_per_adult_krw: [28000, 50000]
+      transport_daily_per_adult_krw: [5000, 8500]
+      airport_transfer_group_krw: [50000, 73000]
+      other_required_group_krw: 0
+      researched_on: 2026-11-21
     BKK:
       name: 방콕
       hotel_query: Bangkok, Thailand
       food_daily_per_adult_krw: [22000, 38000]
       transport_daily_per_adult_krw: [7000, 15000]
       other_required_group_krw: 0
-  # 실제 Google Flights 등록은 track activate에서 사용자가 확인합니다.
+  # 기존 설정이나 여기에 없는 출발 공항에 사용하는 추천 목적지입니다.
   suggested_destinations: [DAD, CXR, BKK]
+  suggested_routes:
+    ICN: [TAO, DAD, CXR, PVG, BKK]
+    CJJ: [NGO, DAD, PVG]

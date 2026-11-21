@@ -15,7 +15,19 @@ from trip_deal_watcher.state import Candidate, State
 from trip_deal_watcher.workflow import evaluate, to_notify
 
 CONFIG_PATH = Path(__file__).resolve().parents[1] / "config" / "trip.yaml"
-CONFIG = load_config(CONFIG_PATH)
+SAVED_CONFIG = load_config(CONFIG_PATH)
+CONFIG = replace(
+    SAVED_CONFIG,
+    destinations={
+        **SAVED_CONFIG.destinations,
+        "DAD": replace(
+            SAVED_CONFIG.destinations["DAD"],
+            food=(18000, 32000),
+            transport=(6000, 12000),
+            airport_transfer=None,
+        ),
+    },
+)
 NOW = datetime(2026, 12, 2, 8, tzinfo=KST)
 CANDIDATE = Candidate("ICN", "DAD", date(2026, 12, 3), date(2026, 12, 6))
 
@@ -51,6 +63,33 @@ class WorkflowTests(TestCase):
         self.assertEqual(at_budget.total, total)
         self.assertIn("1인 평균 776,000원", at_budget.text())
         self.assertEqual(self.evaluate(replace(CONFIG, budget=total - 1)).status, "over_budget")
+
+    def test_airport_transfer_is_charged_once_for_group(self):
+        with_transfer = replace(
+            CONFIG,
+            destinations={
+                **CONFIG.destinations,
+                "DAD": replace(CONFIG.destinations["DAD"], airport_transfer=(7000, 15000)),
+            },
+        )
+        result = self.evaluate(with_transfer)
+        self.assertEqual(result.total, 2343000)
+        self.assertIn("추정 공항 왕복 교통비 7,000원~15,000원", result.text())
+
+    def test_saved_costs_command_uses_no_search_or_state(self):
+        output = StringIO()
+        with (
+            patch.object(cli, "SerpClient") as api,
+            patch.object(cli, "State") as state,
+            redirect_stdout(output),
+        ):
+            self.assertEqual(
+                cli.main(["--config", str(CONFIG_PATH), "costs", "ngo", "--days", "4"]), 0
+            )
+        self.assertIn("나고야 (NGO)", output.getvalue())
+        self.assertIn("항공·숙박 외 현지 비용 상단", output.getvalue())
+        api.assert_not_called()
+        state.assert_not_called()
 
     def test_nightly_rate_alone_cannot_qualify(self):
         def transport(params):
@@ -125,7 +164,11 @@ class WorkflowTests(TestCase):
             self.assertFalse(state.pending_candidates())
             self.assertFalse(state.pending_telegram())
             key = replace(CANDIDATE, return_date=date(2026, 12, 7))
-            self.assertEqual(state.last_notification(key, "telegram"), 2328000)
+            saved = SAVED_CONFIG.destinations["DAD"]
+            food, transport = saved.group_daily_costs(3, 4)
+            transfer = saved.airport_transfer[1] if saved.airport_transfer else 0
+            expected = 1800000 + food[1] + transport[1] + transfer + (saved.other_required or 0)
+            self.assertEqual(state.last_notification(key, "telegram"), expected)
 
     def test_delayed_final_check_creates_no_client(self):
         self.assertTrue(CONFIG.in_scheduled_window(CONFIG.cutoff + timedelta(seconds=20)))
